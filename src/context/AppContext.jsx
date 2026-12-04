@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react'
+﻿import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react'
 import {
   loadDB, saveDB, loadUser, saveUser, loadTheme, saveTheme,
   emptyDB, DEMO_USERS, uid, today,
@@ -13,10 +13,17 @@ export function AppProvider({ children }) {
   const [db, setDb] = useState(loadDB())
   const [theme, setTheme] = useState(loadTheme())
   const [remoteReady, setRemoteReady] = useState(!supabase)
+  const [cloudUserId, setCloudUserId] = useState(cloudUserId || null)
+
+  // Always resolve the Supabase user id from the live session
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getUser().then(({ data }) => setCloudUserId(data.cloudUserId || null))
+  }, [user?.username])
 
   // Load this user's cloud data on sign-in
   useEffect(() => {
-    if (!supabase || !user?.id) { setRemoteReady(true); return }
+    if (!supabase || !cloudUserId) { setRemoteReady(true); return }
     let alive = true
     setRemoteReady(false)
     supabase.from('bakery_data').select('data').eq('user_id', user.id).maybeSingle()
@@ -26,29 +33,29 @@ export function AppProvider({ children }) {
         setRemoteReady(true)
       })
     return () => { alive = false }
-  }, [user?.id])
+  }, [cloudUserId])
 
   // Pull latest cloud data when the tab regains focus (multi-device)
   useEffect(() => {
-    if (!supabase || !user?.id) return
+    if (!supabase || !cloudUserId) return
     const onFocus = () => {
       supabase.from('bakery_data').select('data').eq('user_id', user.id).maybeSingle()
         .then(({ data }) => { if (data?.data) setDb({ ...emptyDB(), ...data.data }) })
     }
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
-  }, [user?.id])
+  }, [cloudUserId])
 
   // Persist locally + sync to cloud (debounced)
   useEffect(() => {
     if (!remoteReady) return
     saveDB(db)
-    if (!supabase || !user?.id) return
+    if (!supabase || !cloudUserId) return
     const t = setTimeout(() => {
       supabase.from('bakery_data').upsert({ user_id: user.id, data: db, updated_at: new Date().toISOString() })
     }, 1000)
     return () => clearTimeout(t)
-  }, [db, remoteReady, user?.id])
+  }, [db, remoteReady, cloudUserId])
 
   // Apply theme to <html>
   useEffect(() => {
@@ -60,7 +67,7 @@ export function AppProvider({ children }) {
     setTheme(t => (t === 'dark' ? 'light' : 'dark'))
   }, [])
 
-  // ── Auth (Supabase when configured, else demo) ────────────────────────────
+  // â”€â”€ Auth (Supabase when configured, else demo) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const login = useCallback(async (email, password) => {
     if (supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
@@ -102,7 +109,7 @@ export function AppProvider({ children }) {
     return { ok: true }
   }, [user])
 
-  // ── Data mutations ────────────────────────────────────────────────────────
+  // â”€â”€ Data mutations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const update = useCallback((fn) => {
     setDb(prev => {
       const next = typeof fn === 'function' ? fn(prev) : fn
