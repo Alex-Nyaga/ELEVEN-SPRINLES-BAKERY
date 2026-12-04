@@ -1,0 +1,16 @@
+{
+  "name": "Eleven Sprinkles Bakery",
+  "short_name": "Eleven Sprinkles",
+  "description": "Manage the bakery's finances, ingredients, baking and sales.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#1f6fb2",
+  "icons": [
+    { "src": "/logo.jpg", "sizes": "192x192", "type": "image/jpeg", "purpose": "any" },
+    { "src": "/logo.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any" },
+    { "src": "/intro.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
