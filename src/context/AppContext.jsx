@@ -28,6 +28,17 @@ export function AppProvider({ children }) {
     return () => { alive = false }
   }, [user?.id])
 
+  // Pull latest cloud data when the tab regains focus (multi-device)
+  useEffect(() => {
+    if (!supabase || !user?.id) return
+    const onFocus = () => {
+      supabase.from('bakery_data').select('data').eq('user_id', user.id).maybeSingle()
+        .then(({ data }) => { if (data?.data) setDb({ ...emptyDB(), ...data.data }) })
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [user?.id])
+
   // Persist locally + sync to cloud (debounced)
   useEffect(() => {
     if (!remoteReady) return
