@@ -13,12 +13,12 @@ export function AppProvider({ children }) {
   const [db, setDb] = useState(loadDB())
   const [theme, setTheme] = useState(loadTheme())
   const [remoteReady, setRemoteReady] = useState(!supabase)
-  const [cloudUserId, setCloudUserId] = useState(cloudUserId || null)
+  const [cloudUserId, setCloudUserId] = useState(user?.id || null)
 
   // Always resolve the Supabase user id from the live session
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getUser().then(({ data }) => setCloudUserId(data.cloudUserId || null))
+    supabase.auth.getUser().then(({ data }) => setCloudUserId(data.user?.id || null))
   }, [user?.username])
 
   // Load this user's cloud data on sign-in
@@ -26,7 +26,7 @@ export function AppProvider({ children }) {
     if (!supabase || !cloudUserId) { setRemoteReady(true); return }
     let alive = true
     setRemoteReady(false)
-    supabase.from('bakery_data').select('data').eq('user_id', user.id).maybeSingle()
+    supabase.from('bakery_data').select('data').eq('user_id', cloudUserId).maybeSingle()
       .then(({ data }) => {
         if (!alive) return
         if (data?.data) setDb({ ...emptyDB(), ...data.data })
@@ -39,7 +39,7 @@ export function AppProvider({ children }) {
   useEffect(() => {
     if (!supabase || !cloudUserId) return
     const onFocus = () => {
-      supabase.from('bakery_data').select('data').eq('user_id', user.id).maybeSingle()
+      supabase.from('bakery_data').select('data').eq('user_id', cloudUserId).maybeSingle()
         .then(({ data }) => { if (data?.data) setDb({ ...emptyDB(), ...data.data }) })
     }
     window.addEventListener('focus', onFocus)
@@ -52,7 +52,7 @@ export function AppProvider({ children }) {
     saveDB(db)
     if (!supabase || !cloudUserId) return
     const t = setTimeout(() => {
-      supabase.from('bakery_data').upsert({ user_id: user.id, data: db, updated_at: new Date().toISOString() })
+      supabase.from('bakery_data').upsert({ user_id: cloudUserId, data: db, updated_at: new Date().toISOString() })
     }, 1000)
     return () => clearTimeout(t)
   }, [db, remoteReady, cloudUserId])
@@ -137,3 +137,4 @@ export function useApp() {
   if (!ctx) throw new Error('useApp must be used within AppProvider')
   return ctx
 }
+
