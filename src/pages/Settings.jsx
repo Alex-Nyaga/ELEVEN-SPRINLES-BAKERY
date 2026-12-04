@@ -15,6 +15,14 @@ export default function Settings() {
   const [cp, setCp] = useState({ current: '', next: '', confirm: '', msg: '', ok: false })
   const updCp = (k, v) => setCp(o => ({ ...o, [k]: v, msg: '' }))
 
+  const installApp = async () => {
+    const p = window.__installPrompt
+    if (!p) { alert('To install:\n• Chrome/Edge: menu → Install app\n• iPhone (Safari): Share → Add to Home Screen'); return }
+    p.prompt()
+    await p.userChoice
+    window.__installPrompt = null
+  }
+
   const submitPassword = async () => {
     if (!cp.next || cp.next.length < 6) { setCp(o => ({ ...o, ok: false, msg: 'New password must be at least 6 characters.' })); return }
     if (cp.next !== cp.confirm) { setCp(o => ({ ...o, ok: false, msg: 'New passwords do not match.' })); return }
@@ -105,6 +113,12 @@ export default function Settings() {
         <div className="modal-actions">
           <button className="btn btn-primary" onClick={submitPassword}>Update Password</button>
         </div>
+      </div>
+
+      <div className="card">
+        <div className="card-hdr"><div className="card-title"><span className="flex" style={{ gap: '.4rem' }}><Icon name="download" size={16} /> Install App</span></div></div>
+        <div className="text-sm text-muted mb1">Install Eleven Sprinkles on your phone or laptop for one-tap access.</div>
+        <button className="btn btn-primary" onClick={installApp}>Install app</button>
       </div>
 
       <div className="card">
