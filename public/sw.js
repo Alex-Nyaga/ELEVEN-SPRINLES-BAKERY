@@ -1,4 +1,4 @@
-const CACHE = 'esb-v2'
+const CACHE = 'esb-v3'
 const ASSETS = ['/', '/index.html', '/logo.jpg', '/intro.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (e) => {
@@ -12,12 +12,27 @@ self.addEventListener('activate', (e) => {
 })
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return
+  const req = e.request
+  if (req.method !== 'GET') return
+
+  // Network-first for page navigations so updates appear immediately
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req).then(res => {
+        const copy = res.clone()
+        caches.open(CACHE).then(c => c.put('/index.html', copy)).catch(() => {})
+        return res
+      }).catch(() => caches.match('/index.html'))
+    )
+    return
+  }
+
+  // Cache-first for static assets
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
+    caches.match(req).then(cached => cached || fetch(req).then(res => {
       const copy = res.clone()
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {})
+      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {})
       return res
-    }).catch(() => caches.match('/index.html')))
+    }))
   )
 })
