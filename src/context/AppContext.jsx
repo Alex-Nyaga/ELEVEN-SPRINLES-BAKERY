@@ -14,17 +14,17 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState(loadTheme())
   const [remoteReady, setRemoteReady] = useState(!supabase)
 
-  // Load this user's cloud data on sign-in
+  // Load this user's cloud data on sign-in (stored in Supabase user metadata)
   useEffect(() => {
     if (!supabase || !user?.id) { setRemoteReady(true); return }
     let alive = true
     setRemoteReady(false)
-    supabase.from('bakery_data').select('data').eq('user_id', user.id).maybeSingle()
-      .then(({ data }) => {
-        if (!alive) return
-        if (data?.data) setDb({ ...emptyDB(), ...data.data })
-        setRemoteReady(true)
-      })
+    supabase.auth.getUser().then(({ data }) => {
+      if (!alive) return
+      const b = data.user?.user_metadata?.bakery
+      if (b) setDb({ ...emptyDB(), ...b })
+      setRemoteReady(true)
+    })
     return () => { alive = false }
   }, [user?.id])
 
@@ -33,9 +33,13 @@ export function AppProvider({ children }) {
     if (!remoteReady) return
     saveDB(db)
     if (!supabase || !user?.id) return
-    const t = setTimeout(() => {
-      supabase.from('bakery_data').upsert({ user_id: user.id, data: db, updated_at: new Date().toISOString() })
-    }, 800)
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await supabase.auth.getUser()
+        const meta = data.user?.user_metadata || {}
+        await supabase.auth.updateUser({ data: { ...meta, bakery: db } })
+      } catch {}
+    }, 1000)
     return () => clearTimeout(t)
   }, [db, remoteReady, user?.id])
 
