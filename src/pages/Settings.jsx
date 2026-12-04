@@ -130,7 +130,6 @@ export default function Settings() {
             <tr><td className="text-muted">Role</td><td><span className="badge bg-accent">{user?.role}</span></td></tr>
           </tbody>
         </table></div>
-        <div className="text-sm text-muted mt1">Supabase authentication & cloud sync will be connected later. Data is currently stored locally in your browser.</div>
       </div>
     </div>
   )
