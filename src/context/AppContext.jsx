@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import {
   loadDB, saveDB, loadUser, saveUser, loadTheme, saveTheme,
   emptyDB, DEMO_USERS, uid, today,
@@ -12,8 +12,24 @@ export function AppProvider({ children }) {
   const [db, setDb] = useState(loadDB())
   const [theme, setTheme] = useState(loadTheme())
 
-  // Persist DB on every change
-  useEffect(() => { saveDB(db) }, [db])
+  // Live sync across tabs/windows (for mirroring on phone + laptop simulators)
+  const bcRef = useRef(null)
+  const skipPost = useRef(false)
+  useEffect(() => {
+    const bc = new BroadcastChannel('esb_sync')
+    bcRef.current = bc
+    bc.onmessage = (e) => {
+      if (e.data?.type === 'db' && e.data.db) { skipPost.current = true; setDb(e.data.db) }
+    }
+    return () => bc.close()
+  }, [])
+
+  // Persist DB on every change + broadcast to other windows
+  useEffect(() => {
+    saveDB(db)
+    if (skipPost.current) { skipPost.current = false; return }
+    bcRef.current?.postMessage({ type: 'db', db })
+  }, [db])
 
   // Apply theme to <html>
   useEffect(() => {

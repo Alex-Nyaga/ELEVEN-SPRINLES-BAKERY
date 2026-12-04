@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from './context/AppContext'
 import Layout from './components/Layout'
 import Login from './pages/Login'
@@ -20,6 +21,25 @@ function Protected({ children }) {
 
 export default function App() {
   const { user } = useApp()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const navRef = useRef(null)
+
+  // Mirror navigation across windows
+  useEffect(() => {
+    const bc = new BroadcastChannel('esb_nav')
+    navRef.current = bc
+    bc.onmessage = (e) => {
+      const p = e.data?.path
+      if (p && p !== window.location.pathname) navigate(p)
+    }
+    return () => bc.close()
+  }, [navigate])
+
+  useEffect(() => {
+    navRef.current?.postMessage({ path: location.pathname })
+  }, [location.pathname])
+
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
