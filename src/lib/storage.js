@@ -54,7 +54,7 @@ export function saveDB(db) {
 
 export function loadUser() {
   try {
-    const raw = sessionStorage.getItem(USER_KEY)
+    const raw = localStorage.getItem(USER_KEY)
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
@@ -62,8 +62,8 @@ export function loadUser() {
 }
 
 export function saveUser(user) {
-  if (user) sessionStorage.setItem(USER_KEY, JSON.stringify(user))
-  else sessionStorage.removeItem(USER_KEY)
+  if (user) localStorage.setItem(USER_KEY, JSON.stringify(user))
+  else localStorage.removeItem(USER_KEY)
 }
 
 export function loadTheme() {
