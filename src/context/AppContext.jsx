@@ -15,10 +15,13 @@ export function AppProvider({ children }) {
   const [remoteReady, setRemoteReady] = useState(!supabase)
   const [cloudUserId, setCloudUserId] = useState(user?.id || null)
 
-  // Always resolve the Supabase user id from the live session
+  // Always resolve the Supabase user id from the stored session
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getUser().then(({ data }) => setCloudUserId(data.user?.id || null))
+    supabase.auth.getSession().then(({ data }) => {
+      const u = data.session?.user
+      if (u?.id) setCloudUserId(u.id)
+    })
   }, [user?.username])
 
   // Load this user's cloud data on sign-in
