@@ -12,9 +12,32 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(loadUser())
   const [db, setDb] = useState(loadDB())
   const [theme, setTheme] = useState(loadTheme())
+  const [remoteReady, setRemoteReady] = useState(!supabase)
 
-  // Persist DB on every change
-  useEffect(() => { saveDB(db) }, [db])
+  // Load this user's cloud data on sign-in
+  useEffect(() => {
+    if (!supabase || !user?.id) { setRemoteReady(true); return }
+    let alive = true
+    setRemoteReady(false)
+    supabase.from('bakery_data').select('data').eq('user_id', user.id).maybeSingle()
+      .then(({ data }) => {
+        if (!alive) return
+        if (data?.data) setDb({ ...emptyDB(), ...data.data })
+        setRemoteReady(true)
+      })
+    return () => { alive = false }
+  }, [user?.id])
+
+  // Persist locally + sync to cloud (debounced)
+  useEffect(() => {
+    if (!remoteReady) return
+    saveDB(db)
+    if (!supabase || !user?.id) return
+    const t = setTimeout(() => {
+      supabase.from('bakery_data').upsert({ user_id: user.id, data: db, updated_at: new Date().toISOString() })
+    }, 800)
+    return () => clearTimeout(t)
+  }, [db, remoteReady, user?.id])
 
   // Apply theme to <html>
   useEffect(() => {
@@ -34,6 +57,7 @@ export function AppProvider({ children }) {
       const session = {
         username: data.user.email,
         email: data.user.email,
+        id: data.user.id,
         name: (data.user.user_metadata?.name) || data.user.email.split('@')[0],
         role: 'owner',
       }
