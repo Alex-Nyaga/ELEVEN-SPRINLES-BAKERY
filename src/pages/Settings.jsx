@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { Field } from '../components/UI'
 import Icon from '../components/Icon'
@@ -9,9 +9,19 @@ const CURRENCIES = [
 ]
 
 export default function Settings() {
-  const { db, update, user } = useApp()
+  const { db, update, user, changePassword } = useApp()
   const s = db.settings || {}
   const [editing, setEditing] = useState(false)
+  const [cp, setCp] = useState({ current: '', next: '', confirm: '', msg: '', ok: false })
+  const updCp = (k, v) => setCp(o => ({ ...o, [k]: v, msg: '' }))
+
+  const submitPassword = async () => {
+    if (!cp.next || cp.next.length < 6) { setCp(o => ({ ...o, ok: false, msg: 'New password must be at least 6 characters.' })); return }
+    if (cp.next !== cp.confirm) { setCp(o => ({ ...o, ok: false, msg: 'New passwords do not match.' })); return }
+    const res = await changePassword(cp.current, cp.next)
+    if (res.ok) setCp({ current: '', next: '', confirm: '', ok: true, msg: 'Password updated.' })
+    else setCp(o => ({ ...o, ok: false, msg: res.error || 'Could not update password.' }))
+  }
   const [form, setForm] = useState({
     bakeryName: s.bakeryName || '',
     ownerName: s.ownerName || '',
@@ -63,7 +73,7 @@ export default function Settings() {
                   {CURRENCIES.map(c => <option key={c[0]} value={c[0]}>{c[1]}</option>)}
                 </select>
               </Field>
-              <Field label="Phone"><input value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="+254…" /></Field>
+              <Field label="Phone"><input value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="+254â€¦" /></Field>
               <div className="fg fg-full"><label>Address</label><input value={form.address} onChange={e => set('address', e.target.value)} /></div>
             </div>
             <div className="modal-actions">
@@ -82,6 +92,19 @@ export default function Settings() {
             </tbody>
           </table></div>
         )}
+      </div>
+
+      <div className="card">
+        <div className="card-hdr"><div className="card-title"><span className="flex" style={{ gap: '.4rem' }}><Icon name="lock" size={16} /> Change Password</span></div></div>
+        <div className="form-grid">
+          <div className="fg fg-full"><label>Current Password</label><input type="password" value={cp.current} onChange={e => updCp('current', e.target.value)} autoComplete="current-password" /></div>
+          <Field label="New Password"><input type="password" value={cp.next} onChange={e => updCp('next', e.target.value)} autoComplete="new-password" /></Field>
+          <Field label="Confirm New Password"><input type="password" value={cp.confirm} onChange={e => updCp('confirm', e.target.value)} autoComplete="new-password" /></Field>
+        </div>
+        {cp.msg && <div className={'insight ' + (cp.ok ? 'ok' : 'alert') + ' mt1'}><div className="insight-icon"><Icon name={cp.ok ? 'check' : 'alert'} size={18} /></div><div><div className="insight-title">{cp.msg}</div></div></div>}
+        <div className="modal-actions">
+          <button className="btn btn-primary" onClick={submitPassword}>Update Password</button>
+        </div>
       </div>
 
       <div className="card">

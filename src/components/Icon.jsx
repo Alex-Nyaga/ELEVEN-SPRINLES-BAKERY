@@ -25,6 +25,7 @@ const P = {
   filter: <path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/>,
   download: <><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/></>,
   chevron: <path d="M9 6l6 6-6 6"/>,
+  lock: <><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>,
 }
 
 export default function Icon({ name, size = 20, stroke = 1.8, style, className }) {

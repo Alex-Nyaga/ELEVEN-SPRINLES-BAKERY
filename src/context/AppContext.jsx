@@ -4,6 +4,7 @@ import {
   emptyDB, DEMO_USERS, uid, today,
 } from '../lib/storage'
 import { buildLedger } from '../lib/utils'
+import { supabase } from '../lib/supabase'
 
 const AppContext = createContext(null)
 
@@ -25,22 +26,46 @@ export function AppProvider({ children }) {
     setTheme(t => (t === 'dark' ? 'light' : 'dark'))
   }, [])
 
-  // ── Auth (demo; replace with Supabase later) ──────────────────────────────
-  const login = useCallback(async (username, password) => {
+  // ── Auth (Supabase when configured, else demo) ────────────────────────────
+  const login = useCallback(async (email, password) => {
+    if (supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (error) return { ok: false, error: error.message }
+      const session = {
+        username: data.user.email,
+        email: data.user.email,
+        name: (data.user.user_metadata?.name) || data.user.email.split('@')[0],
+        role: 'owner',
+      }
+      setUser(session); saveUser(session)
+      return { ok: true }
+    }
     const u = DEMO_USERS.find(
-      x => x.username.toLowerCase() === username.trim().toLowerCase() && x.password === password
+      x => x.username.toLowerCase() === email.trim().toLowerCase() && x.password === password
     )
-    if (!u) return { ok: false, error: 'Incorrect username or password.' }
+    if (!u) return { ok: false, error: 'Incorrect email/username or password.' }
     const session = { username: u.username, name: u.name, role: u.role }
-    setUser(session)
-    saveUser(session)
+    setUser(session); saveUser(session)
     return { ok: true }
   }, [])
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    if (supabase) { try { await supabase.auth.signOut() } catch {} }
     setUser(null)
     saveUser(null)
   }, [])
+
+  // Change password: confirm current, then set new (Supabase)
+  const changePassword = useCallback(async (current, next) => {
+    if (!supabase) return { ok: false, error: 'Supabase is not configured yet.' }
+    const email = user?.email
+    if (!email) return { ok: false, error: 'You are not signed in with Supabase.' }
+    const { error: e1 } = await supabase.auth.signInWithPassword({ email, password: current })
+    if (e1) return { ok: false, error: 'Current password is incorrect.' }
+    const { error: e2 } = await supabase.auth.updateUser({ password: next })
+    if (e2) return { ok: false, error: e2.message }
+    return { ok: true }
+  }, [user])
 
   // ── Data mutations ────────────────────────────────────────────────────────
   const update = useCallback((fn) => {
@@ -56,7 +81,7 @@ export function AppProvider({ children }) {
   const ledger = useMemo(() => buildLedger(db), [db])
 
   const value = {
-    user, login, logout,
+    user, login, logout, changePassword,
     db, setDb, update, resetData, ledger,
     theme, toggleTheme,
     uid, today,

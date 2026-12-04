@@ -38,9 +38,9 @@ export default function Login() {
           <form className="auth-card" onSubmit={submit}>
           <h2>Sign in to continue</h2>
           {err && <div className="auth-err">{err}</div>}
-          <label>Username</label>
+          <label>Email or username</label>
           <input
-            type="text" placeholder="Enter username" autoComplete="username"
+            type="text" placeholder="Enter email or username" autoComplete="username"
             value={username} onChange={e => setUsername(e.target.value)}
           />
           <label>Password</label>
